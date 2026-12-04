@@ -11,3 +11,4 @@ export const Sliders = () => <svg {...base}><path d="M4 21v-7M4 10V3M12 21v-9M12
 export const Check =() => <svg {...base}><circle cx="12" cy="12" r="10" /><path d="M8 12l3 3 5-6" /></svg>;
 export const Counter = () => <svg {...base} width={28} height={28}><rect x="3" y="10" width="18" height="10" rx="2" /><path d="M5 10V6h14v4M8 14h8" /></svg>;
 export const VideoCam = () => <svg {...base} width={30} height={30}><path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /></svg>;
+export const Person = () => <svg {...base}><circle cx="12" cy="7" r="4" /><path d="M5 21v-1a7 7 0 0 1 14 0v1" /></svg>;

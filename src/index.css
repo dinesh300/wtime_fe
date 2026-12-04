@@ -194,3 +194,165 @@ svg { display: block; flex: none; }
 @media (max-width: 1000px) { .dash-grid { grid-template-columns: 1fr; } }
 .live-big { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 4px; }
 .live-big .big { font-size: 72px; }
+
+/* ---- Dashboard fixes + Live queue design ---- */
+.dash-col .video-card { flex: none; }  /* the 640px flex-basis made this card 640px TALL in a column: blank gap under the video */
+.dash-grid .wait-card { padding: 28px 32px; }  /* a little tighter so the Live queue card below it is easier to reach */
+.dash-grid .wait-card .big { font-size: 104px; }
+.dash-grid .wait-card .ready { margin: 8px 0 18px; }
+.dash-grid .wait-card .foot { margin-top: 14px; }
+
+.live-card { padding: 20px 24px 22px; }
+.live-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.live-head h3 { margin: 0; }
+.pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surf); color: var(--muted); text-transform: capitalize; }
+.pill.ok { background: var(--accBg); color: var(--accText); }
+.pill.warn { background: var(--warnBg); color: var(--warnText); }
+.pill.bad { background: rgba(217, 48, 37, 0.14); color: #D93025; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #1FA45B; box-shadow: 0 0 0 0 rgba(31, 164, 91, 0.6); animation: live-pulse 1.6s infinite; }
+@keyframes live-pulse { 70% { box-shadow: 0 0 0 7px rgba(31, 164, 91, 0); } 100% { box-shadow: 0 0 0 0 rgba(31, 164, 91, 0); } }
+
+.live-count { display: flex; align-items: baseline; gap: 10px; }
+.live-number { font-size: 64px; line-height: 1; font-weight: 500; color: var(--brandText); }
+.live-label { font-size: 18px; color: var(--muted); }
+.people-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+.person-chip { width: 30px; height: 30px; border-radius: 50%; background: var(--accBg); color: var(--brandText); display: inline-flex; align-items: center; justify-content: center; }
+.person-chip svg { width: 16px; height: 16px; }
+.person-more { align-self: center; font-size: 13px; font-weight: 600; color: var(--muted); padding-left: 4px; }
+
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.kpi { background: var(--surf2); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.kpi-value { font-size: 22px; font-weight: 600; }
+.meter { height: 6px; border-radius: 3px; background: var(--surf); margin-top: 8px; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 3px; background: #1FA45B; transition: width 0.3s; }
+.meter.warn i { background: #E0A100; }
+.meter.bad i { background: #D93025; }
+
+.live-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px 8px 6px; }
+.live-empty-icon { width: 56px; height: 56px; border-radius: 16px; background: var(--surf); color: var(--muted); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.live-empty-icon svg { width: 26px; height: 26px; }
+.live-empty-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.live-waiting { display: flex; flex-direction: column; gap: 10px; padding: 6px 0; }
+.skeleton { border-radius: 10px; background: linear-gradient(90deg, var(--surf) 25%, var(--surf2) 50%, var(--surf) 75%); background-size: 200% 100%; animation: skeleton 1.4s infinite linear; }
+@keyframes skeleton { to { background-position: -200% 0; } }
+.live-foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 14px; }
+.live-card .bar { margin-top: 8px; }
+
+/* ---- Keep the Live queue card in view without overlapping anything: slim idle state, collapsible steps, compact cards on short screens ---- */
+.live-empty { flex-direction: row; text-align: left; gap: 14px; align-items: center; flex-wrap: wrap; padding: 2px 0 0; }
+.live-empty-icon { margin-bottom: 0; flex: none; }
+.live-empty-text { flex: 1 1 180px; min-width: 0; }
+
+/* up to 1000px tall: Live queue shows its numbers in one row of four tiles */
+@media (min-width: 1001px) and (max-height: 1000px) {
+  .dash-grid .live-card { padding: 16px 22px 18px; }
+  .dash-grid .live-head { margin-bottom: 10px; }
+  .dash-grid .live-number { font-size: 52px; }
+  .dash-grid .people-row { display: none; }
+  .dash-grid .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; gap: 8px; }
+  .dash-grid .kpi { padding: 8px 10px; }
+  .dash-grid .kpi-value { font-size: 18px; }
+  .dash-grid .live-foot { margin-top: 8px; }
+}
+/* up to 900px tall (laptops): the wait-time card is compact too */
+@media (min-width: 1001px) and (max-height: 900px) {
+  .dash-grid .wait-card { padding: 18px 28px; }
+  .dash-grid .wait-card .store-tag { margin-bottom: 4px; }
+  .dash-grid .wait-card h2 { font-size: 17px; margin-bottom: 2px; }
+  .dash-grid .wait-card .sub { display: none; }
+  .dash-grid .wait-card .big { font-size: 72px; }
+  .dash-grid .wait-card .ready { margin: 2px 0 12px; font-size: 17px; }
+  .dash-grid .wait-card .counters { padding: 10px 18px; }
+  .dash-grid .wait-card .foot { display: none; }
+}
+
+.dash-grid .wait-card { flex: none; }  /* its 360px flex-basis acted as a minimum HEIGHT in the column: blank space under the content */
+
+/* ---- Start / Stop inside the Live queue card ---- */
+.live-head-right { display: flex; align-items: center; gap: 10px; }
+.btn.sm { height: 34px; padding: 0 16px; font-size: 13px; }
+.btn.ghost { background: var(--surf); color: var(--text); }
+.btn.ghost:hover { background: var(--border); }
+.live-link { display: inline-block; margin-top: 14px; font-size: 13px; }
+
+/* ---- Source picker inside the Live queue card ---- */
+.source-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.source-files { justify-content: flex-start; }
+.source-select { flex: 1 1 200px; height: 38px; min-width: 0; }
+.source-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.source-switch .switch { width: 40px; height: 24px; }
+.source-switch .switch::after { top: 2px; left: 2px; width: 20px; height: 20px; }
+.source-switch .switch.on::after { transform: translateX(16px); }
+
+/* ---- Source bar (above the wait time) and Live queue tabs ---- */
+.source-bar { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.source-bar .seg { margin-bottom: 0; }
+.source-bar .seg button { padding: 7px 12px; font-size: 13px; }
+.source-bar .seg button:disabled { opacity: 0.55; cursor: not-allowed; }
+.live-tabs { display: flex; gap: 20px; align-items: flex-end; }
+.live-tab { position: relative; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 0 6px; margin-bottom: -2px; font: inherit; font-size: 16px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.live-tab.active { color: var(--text); border-bottom-color: var(--brand); }
+.live-tab:disabled { opacity: 0.45; cursor: not-allowed; }
+.tab-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--brand); vertical-align: middle; }
+.live-head { border-bottom: 1px solid var(--surf); padding-bottom: 0; align-items: flex-end; }
+.live-head .pill { margin-bottom: 6px; }
+.live-card .live-head + * { margin-top: 14px; }
+.summary-panel .chart { margin-bottom: 4px; }
+
+/* laptop-height windows: tighter spacing so source bar + wait time + a running Live queue card all stay in view */
+@media (min-width: 1001px) and (max-height: 900px) {
+  .dash-grid { gap: 16px; }
+  .dash-col { gap: 14px; }
+  .source-bar { padding: 8px 14px; gap: 8px; }
+  .dash-grid .wait-card { padding: 12px 24px; }
+  .dash-grid .wait-card .big { font-size: 60px; }
+  .dash-grid .wait-card .ready { margin: 0 0 8px; font-size: 16px; }
+  .dash-grid .wait-card .counters { padding: 8px 16px; }
+  .dash-grid .wait-card .counters .n { font-size: 26px; }
+  .dash-grid .live-card { padding: 10px 18px 12px; }
+  .dash-grid .live-number { font-size: 42px; }
+  .dash-grid .live-foot { margin-top: 4px; }
+  .dash-grid .kpi-label { margin-bottom: 2px; }
+}
+
+/* ---- Fixed sizes: nothing below the source bar moves when you switch tabs or start / stop a run ---- */
+.source-row:first-child { min-height: 40px; }
+.source-files { min-height: 38px; flex-wrap: nowrap; }
+.source-select { min-width: 0; }
+.source-message { font-size: 13px; line-height: 1.3; padding: 0 2px; }
+.source-switch .switch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* The Live queue card keeps the SAME height on both tabs and in every state; the Run summary scrolls inside it. */
+.live-body { height: 380px; overflow-y: auto; display: flex; flex-direction: column; padding-right: 2px; }
+.live-body > .live-empty { margin: auto 0; }
+.live-body::-webkit-scrollbar { width: 8px; }
+.live-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+@media (min-width: 1001px) and (max-height: 1000px) { .live-body { height: 215px; } }
+@media (min-width: 1001px) and (max-height: 900px) { .live-body { height: 190px; } }
+@media (max-width: 1000px) { .live-body { height: 380px; } }
+
+/* ---- denser Run summary (it lives in a fixed-height, scrolling body) ---- */
+.summary-panel .chart { max-height: 84px; width: 100%; }
+.summary-panel .stat-grid { margin-top: 8px; gap: 10px; }
+.summary-panel .stat-n { font-size: 20px; }
+.summary-panel .table td { padding: 7px 10px; }
+.summary-panel .table th { padding: 7px 10px; }
+.gt-details { margin-top: 12px; }
+.gt-details summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+/* ---- laptop-height windows: tighten the page so source bar + wait time + the Live queue card fit in ~650px ---- */
+@media (min-width: 1001px) and (max-height: 900px) {
+  .dash.dash-grid { padding-top: 16px; padding-bottom: 12px; }
+  .dash-col { gap: 12px; }
+  .dash-grid { gap: 16px; }
+  .source-bar { padding: 6px 12px; gap: 6px; }
+  .source-row:first-child { min-height: 34px; }
+  .source-files { min-height: 34px; }
+  .source-select { height: 34px; }
+  .btn.sm { height: 32px; }
+  .dash-grid .wait-card { padding: 10px 24px; }
+  .dash-grid .live-card { padding: 8px 18px 10px; }
+  .live-tab { font-size: 15px; }
+  .live-head .pill { margin-bottom: 4px; }
+}

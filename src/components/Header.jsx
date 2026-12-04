@@ -42,10 +42,6 @@ export default function Header({ theme, onToggleTheme }) {
                 <span className="long">Configuration</span>
                 <span className="short">Config</span>
               </NavLink>
-              <NavLink to={`/stores/${storeId}/vision-demo`}>
-                <span className="long">Vision demo</span>
-                <span className="short">Demo</span>
-              </NavLink>
             </>
           )}
         </nav>

@@ -2,14 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getActiveJob, getJobState, listFiles, startJob, stopJob, toVisionStore, uploadFile } from "../api/vision.js";
 
 const POLL_MS = 1000; // while a job runs
-const ATTACH_POLL_MS = 2000; // looking for a job started elsewhere (e.g. the Vision demo page)
+const ATTACH_POLL_MS = 2000; // looking for a job that is already running (e.g. started in another tab)
 
-// Queue source for the Dashboard: attaches to whatever queue-vision job is running, and can start/stop one.
-// vision-side errors never break the page: the Dashboard still shows the wait time without it.
-export default function useVisionJob(storeId) {
-  const [source, setSource] = useState("webcam"); // "webcam" | "file"
-  const [realtime, setRealtime] = useState(true);
-  const [files, setFiles] = useState(null);
+// Queue source for the Dashboard: attaches to whatever queue-vision job is running, and can start/stop one from
+// the live camera, an uploaded video or an uploaded image. Vision-side errors never break the page: the Dashboard
+// still shows the wait time without it.
+// `visionStore` overrides the default queue-vision config name (STORE-001 -> store_001).
+export default function useVisionJob(storeId, visionStore = null) {
+  const [source, setSource] = useState("webcam"); // "webcam" | "video" | "image"
+  const [realtime, setRealtime] = useState(true); // video only
+  const [files, setFiles] = useState(null); // every upload: { file_id, kind: "video" | "image", ... }
   const [fileId, setFileId] = useState("");
   const [disabled, setDisabled] = useState(false); // vision server answered 403: dev_mode is off
   const [unreachable, setUnreachable] = useState(false); // vision server did not answer
@@ -20,6 +22,7 @@ export default function useVisionJob(storeId) {
 
   const running = job?.status === "running" || (jobId !== null && job === null);
   const finished = job !== null && job.status !== "running";
+  const visibleFiles = source === "webcam" ? [] : (files ?? []).filter((f) => f.kind === source);
 
   const startedHere = useRef(null);
   const runningRef = useRef(null);
@@ -30,14 +33,20 @@ export default function useVisionJob(storeId) {
       listFiles()
         .then((list) => {
           setFiles(list);
-          setFileId((cur) => cur || list[0]?.file_id || "");
+          return list;
         })
-        .catch(() => {}),
+        .catch(() => []),
     []
   );
   useEffect(() => {
     refreshFiles();
   }, [refreshFiles]);
+
+  // Keep the selected file valid for the chosen kind (the newest upload comes first).
+  useEffect(() => {
+    if (source === "webcam" || files === null) return;
+    if (!visibleFiles.some((f) => f.file_id === fileId)) setFileId(visibleFiles[0]?.file_id ?? "");
+  }, [source, files]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Poll the job we know about; otherwise (or once it finished) look for a running one to attach to.
   useEffect(() => {
@@ -71,7 +80,7 @@ export default function useVisionJob(storeId) {
     };
   }, [jobId, finished]);
 
-  // Leaving the page must not leave a webcam we started running.
+  // Leaving the page must not leave a job we started (especially the webcam) running.
   useEffect(
     () => () => {
       if (runningRef.current && runningRef.current === startedHere.current) stopJob(runningRef.current).catch(() => {});
@@ -85,7 +94,9 @@ export default function useVisionJob(storeId) {
     setError(null);
     try {
       const { file_id } = await uploadFile(file);
-      await refreshFiles();
+      const list = await refreshFiles();
+      const uploaded = list.find((f) => f.file_id === file_id);
+      if (uploaded) setSource(uploaded.kind); // the picker follows what was just uploaded
       setFileId(file_id);
     } catch (e) {
       setError(e.message);
@@ -97,8 +108,12 @@ export default function useVisionJob(storeId) {
   const start = async () => {
     setError(null);
     try {
-      const body = { source, store_id: toVisionStore(storeId), realtime: source === "file" && realtime };
-      if (source === "file") body.file_id = fileId;
+      const body = {
+        source: source === "webcam" ? "webcam" : "file",
+        store_id: visionStore || toVisionStore(storeId),
+        realtime: source === "video" && realtime,
+      };
+      if (source !== "webcam") body.file_id = fileId;
       const { job_id } = await startJob(body);
       startedHere.current = job_id;
       setJob(null);
@@ -116,7 +131,7 @@ export default function useVisionJob(storeId) {
   };
 
   return {
-    source, setSource, realtime, setRealtime, files, fileId, setFileId,
+    source, setSource, realtime, setRealtime, files, visibleFiles, fileId, setFileId,
     disabled, unreachable, error, uploading, upload, start, stop,
     jobId, job, running,
     canStart: !running && !disabled && !unreachable && (source === "webcam" || Boolean(fileId)),
