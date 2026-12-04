@@ -1,33 +1,20 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { getWait, getStores } from "../api/api.js";
-import { getActiveJob, visionStreamUrl } from "../api/vision.js";
+import { visionStreamUrl } from "../api/vision.js";
+import useVisionJob from "../hooks/useVisionJob.js";
+import LiveQueueCard from "../components/LiveQueueCard.jsx";
+import QueueSourceCard from "../components/QueueSourceCard.jsx";
 import { Counter, VideoCam } from "../components/Icons.jsx";
 
-// Shows the queue-vision annotated stream while a camera job is running (dev_mode), else a placeholder.
-function VideoCard({ storeId }) {
-  const [job, setJob] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    const tick = () =>
-      getActiveJob()
-        .then((r) => active && setJob(r.job))
-        .catch(() => active && setJob(null)); // vision service down or demo disabled -> placeholder
-    tick();
-    const id = setInterval(tick, 2000);
-    return () => {
-      active = false;
-      clearInterval(id);
-    };
-  }, []);
-
+// The camera: the queue-vision annotated stream while a queue source is running, otherwise a placeholder.
+function VideoCard({ job }) {
   const people = job?.state?.queue_people;
   return (
     <section className="card video-card">
       <div className="video-bar">
         <b>Counter &amp; check-in queue</b>
-        <span>{job ? `Live · ${people ?? "…"} in line` : "Live streaming"}</span>
+        <span>{job ? `Live Â· ${people ?? "â€¦"} in line` : "Live streaming"}</span>
       </div>
       <div className="video-area demo-video">
         {job ? (
@@ -36,8 +23,7 @@ function VideoCard({ storeId }) {
           <div className="placeholder">
             <div className="ph-icon"><VideoCam /></div>
             <div style={{ fontSize: 18 }}>Live camera stream</div>
-            <div style={{ fontSize: 14, color: "var(--dim)" }}>Pharmacy counter and check-in queue</div>
-            <Link className="link" to={`/stores/${storeId}/vision-demo`}>Start a camera job</Link>
+            <div style={{ fontSize: 14, color: "var(--dim)" }}>Choose a queue source below and press Start</div>
           </div>
         )}
       </div>
@@ -47,6 +33,7 @@ function VideoCard({ storeId }) {
 
 export default function Dashboard() {
   const { storeId } = useParams();
+  const vision = useVisionJob(storeId);
   const [wait, setWait] = useState(null);
   const [error, setError] = useState(null);
 
@@ -82,9 +69,14 @@ export default function Dashboard() {
   const ready = wait?.readyAtDisplay ?? "--";
 
   return (
-    <main className="dash">
-      <VideoCard storeId={storeId} />
-      <section className="card wait-card">
+    <main className="dash dash-grid">
+      <div className="dash-col">
+        <VideoCard job={vision.job} />
+        <QueueSourceCard vision={vision} storeId={storeId} />
+      </div>
+      <div className="dash-col">
+        <LiveQueueCard vision={vision} />
+        <section className="card wait-card">
         {storeName && <div className="store-tag">{storeName}</div>}
         {error && <p className="error">{error}</p>}
         <h2>Estimated time to get your medicine</h2>
@@ -126,7 +118,8 @@ export default function Dashboard() {
         </ol>
 
         <div className="foot">Time updates live as the line moves.</div>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }

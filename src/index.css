@@ -187,3 +187,10 @@ svg { display: block; flex: none; }
 .bar > i { display: block; height: 100%; background: var(--brand); transition: width 0.3s; }
 .chart { width: 100%; height: auto; background: var(--surf2); border-radius: 10px; }
 .gt { width: 100%; box-sizing: border-box; background: var(--input); color: var(--text); border: 1px solid var(--inBorder); border-radius: 10px; padding: 10px 14px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; }
+
+/* ---- Dashboard: camera + queue source (left), live queue + wait time (right) ---- */
+.dash-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(340px, 2fr); gap: 24px; align-items: start; }
+.dash-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+@media (max-width: 1000px) { .dash-grid { grid-template-columns: 1fr; } }
+.live-big { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 4px; }
+.live-big .big { font-size: 72px; }

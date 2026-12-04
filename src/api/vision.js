@@ -25,6 +25,9 @@ const json = (method, body) => ({
   body: JSON.stringify(body),
 });
 
+// frontend store ids look like STORE-001; the vision server's config files are named store_001
+export const toVisionStore = (storeId) => storeId.toLowerCase().replace(/-/g, "_");
+
 export const visionStreamUrl = (jobId) => `${BASE}/stream/${jobId}`;
 
 // Running job (same shape as getJobState) or { job: null }. Lets a page attach to a job it didn't start.
