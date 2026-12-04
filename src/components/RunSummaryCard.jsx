@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getSummary, postGroundTruth } from "../api/vision.js";
 
-const GT_PLACEHOLDER = "samples:\n  - {t: 30, queue_people: 4}\n  - {t: 60, queue_people: 5}";
+const GT_PLACEHOLDER = "samples:\n  - {t: 30, queue_people: 4, queue_parties: 3}\n  - {t: 60, queue_people: 5, queue_parties: 3}";
 
 // The summary of the run that just ended (null while a run is in progress or before any run).
 // `vision` is the useVisionJob() result.
@@ -47,12 +47,16 @@ function StepChart({ points }) {
   const maxY = Math.max(1, ...points.map((p) => p.queue_people));
   const x = (t) => P + ((W - 2 * P) * t) / maxT;
   const y = (v) => H - P - ((H - 2 * P) * v) / maxY;
-  let d = `M ${x(points[0].t)} ${y(points[0].queue_people)}`;
-  for (let i = 1; i < points.length; i++) d += ` H ${x(points[i].t)} V ${y(points[i].queue_people)}`;
+  const steps = (key) => {
+    let d = `M ${x(points[0].t)} ${y(points[0][key])}`;
+    for (let i = 1; i < points.length; i++) d += ` H ${x(points[i].t)} V ${y(points[i][key])}`;
+    return d;
+  };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="People in queue over time">
-      <path d={d} fill="none" stroke="var(--brand)" strokeWidth="2" />
-      <text x={P} y={12} fontSize="11" fill="var(--muted)">max {maxY}</text>
+    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="People and parties in the queue over time">
+      <path d={steps("queue_people")} fill="none" stroke="var(--brand)" strokeWidth="2" />
+      <path d={steps("queue_parties")} fill="none" stroke="#f58230" strokeWidth="2" strokeDasharray="5 4" />
+      <text x={P} y={12} fontSize="11" fill="var(--muted)">max {maxY} · people solid, parties dashed</text>
       <text x={W - P} y={H - 2} fontSize="11" fill="var(--muted)" textAnchor="end">{maxT.toFixed(0)} s</text>
     </svg>
   );
@@ -73,7 +77,7 @@ export default function RunSummaryPanel({ run }) {
         <div className="stat-grid">
           <div><div className="stat-n mono">{summary.stats.max_queue_people}</div><div className="hint">peak people</div></div>
           <div><div className="stat-n mono">{summary.stats.mean_queue_people}</div><div className="hint">mean people</div></div>
-          <div><div className="stat-n mono">{summary.stats.mean_confidence}</div><div className="hint">mean confidence</div></div>
+          <div><div className="stat-n mono">{summary.stats.mean_queue_parties}</div><div className="hint">mean parties</div></div>
           <div><div className="stat-n mono">{summary.duration_seconds}s</div><div className="hint">duration · {summary.states} readings</div></div>
         </div>
       ) : (
@@ -82,12 +86,16 @@ export default function RunSummaryPanel({ run }) {
       {summary.timeline.length > 0 && (
         <div className="table-wrap" style={{ marginTop: 14 }}>
           <table className="table">
-            <thead><tr><th>Time</th><th className="num">People</th><th className="num">Confidence</th><th>Camera</th></tr></thead>
+            <thead><tr><th>Time</th><th className="num">People</th><th className="num">Parties</th><th className="num">Confidence</th><th>Camera</th></tr></thead>
             <tbody>
               {summary.timeline.map((p) => (
                 <tr key={p.state_version}>
                   <td className="mono">{p.t.toFixed(1)} s</td>
                   <td className="num mono">{p.queue_people}</td>
+                  <td className="num mono">
+                    {p.queue_parties}
+                    {p.party_count_range && p.party_count_range[0] !== p.party_count_range[1] ? ` (${p.party_count_range[0]}–${p.party_count_range[1]})` : ""}
+                  </td>
                   <td className="num mono">{p.confidence.toFixed(2)}</td>
                   <td>{p.camera_health}</td>
                 </tr>
@@ -106,17 +114,19 @@ export default function RunSummaryPanel({ run }) {
           <button className="btn sm" style={{ marginTop: 10 }} onClick={() => checkAccuracy(gtText)} disabled={!gtText.trim()}>Compute accuracy</button>
         </div>
       </details>
-      {summary.accuracy && (
-        <div className="stat-grid" style={{ marginTop: 14 }}>
-          <div><div className="stat-n mono">{summary.accuracy.mae ?? "–"}</div><div className="hint">mean abs. error</div></div>
-          <div><div className="stat-n mono">{summary.accuracy.bias ?? "–"}</div><div className="hint">bias (+ = overcount)</div></div>
-          <div><div className="stat-n mono">{summary.accuracy.exact_match_rate ?? "–"}</div><div className="hint">exact match</div></div>
-          <div><div className="stat-n mono">{summary.accuracy.within_one_rate ?? "–"}</div><div className="hint">within ±1</div></div>
-          <div className="hint" style={{ gridColumn: "1 / -1" }}>
-            {summary.accuracy.compared} of {summary.accuracy.samples} samples compared
-            {summary.accuracy.unmatched ? ` (${summary.accuracy.unmatched} before the first reading)` : ""}
+      {summary.accuracy && [["People", summary.accuracy], ["Parties", summary.accuracy.parties]].map(([label, acc]) =>
+        acc && acc.samples > 0 ? (
+          <div key={label} className="stat-grid" style={{ marginTop: 14 }}>
+            <div><div className="stat-n mono">{acc.mae ?? "–"}</div><div className="hint">{label}: mean abs. error</div></div>
+            <div><div className="stat-n mono">{acc.bias ?? "–"}</div><div className="hint">bias (+ = overcount)</div></div>
+            <div><div className="stat-n mono">{acc.exact_match_rate ?? "–"}</div><div className="hint">exact match</div></div>
+            <div><div className="stat-n mono">{acc.within_one_rate ?? "–"}</div><div className="hint">within ±1</div></div>
+            <div className="hint" style={{ gridColumn: "1 / -1" }}>
+              {acc.compared} of {acc.samples} {label.toLowerCase()} samples compared
+              {acc.unmatched ? ` (${acc.unmatched} before the first reading)` : ""}
+            </div>
           </div>
-        </div>
+        ) : null
       )}
       {error && <p className="error">{error}</p>}
     </div>
