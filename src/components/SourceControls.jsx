@@ -97,17 +97,31 @@ export default function SourceControls({ vision }) {
               {v.uploading ? "Uploading…" : `Upload ${v.source}`}
             </button>
             {v.source === "video" && (
+              <label className="source-switch" title="Evaluation run: as fast as possible, 2 s grouping cycle, geometry frozen - repeated runs of a clip give identical numbers (demo only)">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={v.evaluation}
+                  aria-label="Evaluation run"
+                  className={`switch${v.evaluation ? " on" : ""}`}
+                  disabled={v.running}
+                  onClick={() => v.setEvaluation(!v.evaluation)}
+                />
+                <span>Evaluation run</span>
+              </label>
+            )}
+            {v.source === "video" && (
               <label className="source-switch">
                 <button
                   type="button"
                   role="switch"
-                  aria-checked={v.realtime}
-                  aria-label="Play at real speed"
-                  className={`switch${v.realtime ? " on" : ""}`}
+                  aria-checked={v.loop}
+                  aria-label="Loop the video"
+                  className={`switch${v.loop ? " on" : ""}`}
                   disabled={v.running}
-                  onClick={() => v.setRealtime(!v.realtime)}
+                  onClick={() => v.setLoop(!v.loop)}
                 />
-                <span>Real speed</span>
+                <span>Loop</span>
               </label>
             )}
           </>

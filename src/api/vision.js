@@ -55,3 +55,37 @@ export const postGroundTruth = (jobId, yamlText) =>
     headers: { "Content-Type": "text/yaml" },
     body: yamlText,
   });
+
+// ---- area editor (zones + floor calibration) -----------------------------------------------------------------------
+export const getZones = (storeId) => request(`/demo/zones?store_id=${encodeURIComponent(storeId)}`);
+export const saveZones = (body) => request("/demo/zones", json("PUT", body));
+export const getCalibration = (storeId) => request(`/demo/calibration?store_id=${encodeURIComponent(storeId)}`);
+export const previewCalibration = (body) => request("/demo/calibration/preview", json("POST", body));
+// POST /calibration/{store_id}: same validation as tools/calibrate.py
+export const saveCalibration = (storeId, body) => request(`/calibration/${encodeURIComponent(storeId)}`, json("POST", body));
+export const removeCalibration = (storeId) =>
+  request(`/demo/calibration?store_id=${encodeURIComponent(storeId)}`, { method: "DELETE" });
+
+// The store's learned head-width-by-row line (depth); DELETE = "Reset geometry"
+export const getGeometry = (storeId) => request(`/demo/geometry?store_id=${encodeURIComponent(storeId)}`);
+export const resetGeometry = (storeId) => request(`/demo/geometry?store_id=${encodeURIComponent(storeId)}`, { method: "DELETE" });
+
+// One still picture to draw on. The JPEG stays in browser memory (blob URL); nothing is stored.
+export async function getSnapshot({ source, storeId, fileId }) {
+  const q = new URLSearchParams({ source, store_id: storeId });
+  if (fileId) q.set("file_id", fileId);
+  const res = await fetch(`${BASE}/demo/snapshot?${q}`);
+  if (!res.ok) {
+    let message = `Could not get a picture (${res.status})`;
+    try {
+      const body = await res.json();
+      if (typeof body?.detail === "string") message = body.detail;
+    } catch {
+      /* keep default */
+    }
+    throw new Error(message);
+  }
+  const width = Number(res.headers.get("X-Frame-Width"));
+  const height = Number(res.headers.get("X-Frame-Height"));
+  return { url: URL.createObjectURL(await res.blob()), width, height };
+}

@@ -8,9 +8,13 @@ const ATTACH_POLL_MS = 2000; // looking for a job that is already running (e.g. 
 // the live camera, an uploaded video or an uploaded image. Vision-side errors never break the page: the Dashboard
 // still shows the wait time without it.
 // `visionStore` overrides the default queue-vision config name (STORE-001 -> store_001).
+const EVAL_CYCLE_SECONDS = 2;
+
 export default function useVisionJob(storeId, visionStore = null) {
   const [source, setSource] = useState("webcam"); // "webcam" | "video" | "image"
-  const [realtime, setRealtime] = useState(true); // video only
+  // video only: one preset for testing = as fast as possible + 2 s grouping cycle + geometry frozen (identical repeated runs)
+  const [evaluation, setEvaluation] = useState(false);
+  const [loop, setLoop] = useState(false); // video only: play a short clip again and again until Stop
   const [files, setFiles] = useState(null); // every upload: { file_id, kind: "video" | "image", ... }
   const [fileId, setFileId] = useState("");
   const [disabled, setDisabled] = useState(false); // vision server answered 403: dev_mode is off
@@ -111,7 +115,9 @@ export default function useVisionJob(storeId, visionStore = null) {
       const body = {
         source: source === "webcam" ? "webcam" : "file",
         store_id: visionStore || toVisionStore(storeId),
-        realtime: source === "video" && realtime,
+        realtime: source === "video" && !evaluation,
+        loop: source === "video" && loop,
+        ...(source === "video" && evaluation ? { eval_cycle_seconds: EVAL_CYCLE_SECONDS, freeze_geometry: true } : {}),
       };
       if (source !== "webcam") body.file_id = fileId;
       const { job_id } = await startJob(body);
@@ -131,7 +137,7 @@ export default function useVisionJob(storeId, visionStore = null) {
   };
 
   return {
-    source, setSource, realtime, setRealtime, files, visibleFiles, fileId, setFileId,
+    source, setSource, evaluation, setEvaluation, loop, setLoop, files, visibleFiles, fileId, setFileId,
     disabled, unreachable, error, uploading, upload, start, stop,
     jobId, job, running,
     canStart: !running && !disabled && !unreachable && (source === "webcam" || Boolean(fileId)),
