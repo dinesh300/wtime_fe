@@ -120,12 +120,12 @@ function CustomersList({ parties, pending }) {
   if (!parties?.length && !pending?.length) return null;
   return (
     <ul className="party-list" aria-label="Customers in line">
-      {parties.map((p) => (
+      {[...parties].sort((a, b) => (a.status === "served") - (b.status === "served")).map((p) => (  // in line first, at the counter last
         <li key={p.party_id} className={`party-row${p.status === "served" ? " served" : ""}`}>
           <span className={`party-dot${p.confirmed ? " confirmed" : ""}`} style={{ background: partyColour(p.party_id) }} />
           <span className="party-id mono">{p.label ?? pid(p.party_id)}</span>
           <span>{composition(p)}</span>
-          {p.status === "served" && <span className="hint">at the counter</span>}
+          {p.status === "served" && <span className="hint">at the counter (not counted in line)</span>}
         </li>
       ))}
       {pending?.length > 0 && (
@@ -224,7 +224,7 @@ export default function LiveQueueCard({ vision, onCalibrate }) {
                   </div>
                   <div className={`group-status${groupingLine(state).uncertain ? " uncertain" : ""}`}>{groupingLine(state).text}</div>
                   <CustomersList parties={job.parties} pending={job.pending_children} />
-                  {state.queue_people > 0 && <People count={state.queue_people} parties={job.parties} />}
+                  {state.queue_people > 0 && <People count={state.queue_people} parties={job.parties?.filter((p) => p.status !== "served")} />}
 
                   <div className="kpis">
                     <div className="kpi">
